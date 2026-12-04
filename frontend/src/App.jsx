@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertCircle, Radio } from "lucide-react";
+import { AlertCircle, Radio, RotateCcw } from "lucide-react";
 import InputPanel from "./components/InputPanel";
 import OutputGrid from "./components/OutputGrid";
 import { generateLaunchKit } from "./services/api";
@@ -32,6 +32,11 @@ export default function App() {
     }
   };
 
+  const handleReset = () => {
+    setResult(null);
+    setError("");
+  };
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -44,7 +49,19 @@ export default function App() {
             <p className="subtitle">Studio Release Launchpad — YouTube Kit Generator</p>
           </div>
         </div>
-        <span className="stack-pill">FastAPI + LangGraph + React</span>
+
+        <div className="header-actions">
+          {result && (
+            <button type="button" className="reset-btn" onClick={handleReset}>
+              <RotateCcw size={14} />
+              <span>Clear / Reset</span>
+            </button>
+          )}
+          <div className="status-badge" title="Engine connected and ready">
+            <span className="emerald-dot" />
+            <span>AI Studio Engine Ready</span>
+          </div>
+        </div>
       </header>
 
       {error && (

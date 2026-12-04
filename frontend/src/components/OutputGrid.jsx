@@ -1,25 +1,90 @@
 import { useState } from "react";
-import { Check, Copy, Hash, Image, MessageSquare, Sparkles, Type, FileText } from "lucide-react";
+import {
+  Check,
+  Copy,
+  FileText,
+  Hash,
+  Image,
+  MessageSquare,
+  Sparkles,
+  Type,
+} from "lucide-react";
 
-function CopyButton({ text, label = "Copy" }) {
+const EMPTY_PREVIEW_CARDS = [
+  {
+    title: "YouTube Title Angles",
+    icon: Type,
+    lines: ["w-85", "w-70", "w-90"],
+  },
+  {
+    title: "Description & AI Credits",
+    icon: FileText,
+    lines: ["w-95", "w-80", "w-60"],
+  },
+  {
+    title: "Targeted Hashtags",
+    icon: Hash,
+    pills: 5,
+  },
+  {
+    title: "Thumbnail Concept & Prompt",
+    icon: Image,
+    lines: ["w-50", "w-90", "w-75"],
+  },
+];
+
+function CopyButton({ text, label = "Copy", className = "" }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       // Fallback if clipboard API is unavailable
     }
   };
 
   return (
-    <button type="button" className="copy-btn" onClick={handleCopy} title={`Copy ${label}`}>
+    <button
+      type="button"
+      className={`copy-btn ${copied ? "is-copied" : ""} ${className}`.trim()}
+      onClick={handleCopy}
+      title={`Copy ${label}`}
+    >
       {copied ? <Check size={14} /> : <Copy size={14} />}
-      <span>{copied ? "Copied" : label}</span>
+      <span>{copied ? "Copied ✓" : label}</span>
     </button>
   );
+}
+
+function formatFullKit(result) {
+  const { kit, format_type, tone, studio_name } = result;
+  const titlesBlock = kit.titles
+    .map((t) => `[${t.angle}] ${t.title}`)
+    .join("\n");
+
+  return [
+    `=== IDEA MACHINE LAUNCH KIT (${format_type.toUpperCase()} | ${tone.toUpperCase()} | ${studio_name}) ===`,
+    "",
+    "TITLE OPTIONS:",
+    titlesBlock,
+    "",
+    "YOUTUBE DESCRIPTION:",
+    kit.description,
+    "",
+    "HASHTAGS:",
+    kit.hashtags.join(" "),
+    "",
+    "THUMBNAIL CONCEPT:",
+    `Headline Overlay: ${kit.thumbnail.headline_text}`,
+    `Visual Direction: ${kit.thumbnail.visual_idea}`,
+    `AI Image Prompt: ${kit.thumbnail.image_prompt}`,
+    "",
+    "PINNED COMMENT:",
+    kit.pinned_comment,
+  ].join("\n");
 }
 
 export default function OutputGrid({ result, loading }) {
@@ -27,7 +92,7 @@ export default function OutputGrid({ result, loading }) {
     return (
       <div className="panel output-panel empty-state">
         <div className="spinner" />
-        <h3>Running LangGraph Launch Pipeline...</h3>
+        <h3>Crafting Launch Kit...</h3>
         <p className="muted">
           Routing format rules, generating structured kit, and polishing output.
         </p>
@@ -37,19 +102,59 @@ export default function OutputGrid({ result, loading }) {
 
   if (!result) {
     return (
-      <div className="panel output-panel empty-state">
-        <Sparkles size={32} className="empty-icon" />
-        <h3>Ready to Launch</h3>
-        <p className="muted">
-          Select a format, pick a vibe, and enter a topic or click a sample chip to generate your
-          YouTube Launch Kit.
-        </p>
+      <div className="panel output-panel empty-workspace">
+        <div className="empty-header">
+          <div className="empty-badge-icon">
+            <Sparkles size={20} />
+          </div>
+          <div>
+            <h3>Ready to Launch</h3>
+            <p className="muted">
+              Select a format, pick a vibe, and enter a topic or click a sample chip to generate
+              your YouTube Launch Kit.
+            </p>
+          </div>
+        </div>
+
+        <div className="preview-skeleton-grid">
+          {EMPTY_PREVIEW_CARDS.map((card) => {
+            const Icon = card.icon;
+            return (
+              <div key={card.title} className="skeleton-card">
+                <div className="skeleton-card-header">
+                  <Icon size={15} />
+                  <span>{card.title}</span>
+                </div>
+                {card.lines && (
+                  <div className="skeleton-lines">
+                    {card.lines.map((widthClass, idx) => (
+                      <div key={idx} className={`skeleton-line ${widthClass}`} />
+                    ))}
+                  </div>
+                )}
+                {card.pills && (
+                  <div className="skeleton-pills">
+                    {Array.from({ length: card.pills }).map((_, idx) => (
+                      <span key={idx} className="skeleton-pill" />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
     );
   }
 
   const { kit, request_id, format_type, tone, studio_name } = result;
   const hashtagsString = kit.hashtags.join(" ");
+  const fullKitText = formatFullKit(result);
+  const thumbnailFullText = [
+    `Headline: ${kit.thumbnail.headline_text}`,
+    `Visual Idea: ${kit.thumbnail.visual_idea}`,
+    `Image Prompt: ${kit.thumbnail.image_prompt}`,
+  ].join("\n");
 
   return (
     <div className="output-grid">
@@ -58,6 +163,7 @@ export default function OutputGrid({ result, loading }) {
         <span className="meta-pill">{tone.toUpperCase()}</span>
         <span className="meta-pill">{studio_name}</span>
         <span className="meta-id">ID: {request_id.slice(0, 8)}</span>
+        <CopyButton text={fullKitText} label="Copy Full Kit" className="copy-full-btn" />
       </div>
 
       {/* Titles Card */}
@@ -67,6 +173,10 @@ export default function OutputGrid({ result, loading }) {
             <Type size={16} />
             <h3>Title Options</h3>
           </div>
+          <CopyButton
+            text={kit.titles.map((t) => `${t.angle}: ${t.title}`).join("\n")}
+            label="Copy All"
+          />
         </div>
         <div className="titles-list">
           {kit.titles.map((item) => (
@@ -88,7 +198,7 @@ export default function OutputGrid({ result, loading }) {
             <FileText size={16} />
             <h3>YouTube Description</h3>
           </div>
-          <CopyButton text={kit.description} label="Copy Description" />
+          <CopyButton text={kit.description} label="Copy" />
         </div>
         <pre className="description-box">{kit.description}</pre>
       </section>
@@ -100,7 +210,10 @@ export default function OutputGrid({ result, loading }) {
             <Image size={16} />
             <h3>Thumbnail Concept</h3>
           </div>
-          <CopyButton text={kit.thumbnail.image_prompt} label="Copy Prompt" />
+          <div className="card-actions">
+            <CopyButton text={kit.thumbnail.image_prompt} label="Copy Prompt" />
+            <CopyButton text={thumbnailFullText} label="Copy" />
+          </div>
         </div>
         <div className="thumbnail-details">
           <div>
@@ -125,7 +238,7 @@ export default function OutputGrid({ result, loading }) {
             <Hash size={16} />
             <h3>Hashtags</h3>
           </div>
-          <CopyButton text={hashtagsString} label="Copy All" />
+          <CopyButton text={hashtagsString} label="Copy" />
         </div>
         <div className="hashtags-wrap">
           {kit.hashtags.map((tag) => (
@@ -143,7 +256,7 @@ export default function OutputGrid({ result, loading }) {
             <MessageSquare size={16} />
             <h3>Pinned Comment</h3>
           </div>
-          <CopyButton text={kit.pinned_comment} label="Copy Comment" />
+          <CopyButton text={kit.pinned_comment} label="Copy" />
         </div>
         <p className="body-text">{kit.pinned_comment}</p>
       </section>

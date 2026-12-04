@@ -1,4 +1,4 @@
-import { Film, Music, Sparkles } from "lucide-react";
+import { ArrowUpRight, Film, Loader2, Music, Sparkles } from "lucide-react";
 
 const PRESET_CHIPS = {
   music: [
@@ -32,6 +32,7 @@ export default function InputPanel({
   onGenerate,
 }) {
   const chips = PRESET_CHIPS[formatType] || PRESET_CHIPS.music;
+  const isReady = !loading && topic.trim().length >= 3;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -112,7 +113,8 @@ export default function InputPanel({
               className="chip-btn"
               onClick={() => setTopic(chip)}
             >
-              {chip}
+              <span className="chip-text">{chip}</span>
+              <ArrowUpRight size={14} className="chip-icon" />
             </button>
           ))}
         </div>
@@ -142,14 +144,25 @@ export default function InputPanel({
         />
       </div>
 
-      <button
-        type="submit"
-        className="generate-btn"
-        disabled={loading || topic.trim().length < 3}
-      >
-        <Sparkles size={18} />
-        {loading ? "Generating Launch Kit..." : "Generate Launch Kit"}
-      </button>
+      <div className={`generate-btn-wrap ${isReady ? "is-ready" : ""}`}>
+        <button
+          type="submit"
+          className="generate-btn"
+          disabled={loading || topic.trim().length < 3}
+        >
+          {loading ? (
+            <>
+              <Loader2 size={18} className="spin-icon" />
+              <span>Crafting Launch Kit...</span>
+            </>
+          ) : (
+            <>
+              <Sparkles size={18} />
+              <span>Generate Launch Kit</span>
+            </>
+          )}
+        </button>
+      </div>
     </form>
   );
 }
