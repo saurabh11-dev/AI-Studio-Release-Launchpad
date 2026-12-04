@@ -90,3 +90,49 @@ def test_generate_endpoint_with_mocked_graph():
     assert data["studio_name"] == "Neon Lab"
     assert len(data["kit"]["titles"]) == 3
     assert data["request_id"]
+
+
+def test_groq_multi_key_failover(monkeypatch):
+    import asyncio
+    from unittest.mock import MagicMock
+    from langchain_core.runnables import RunnableLambda
+    from app import graph as graph_module
+
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_first_rate_limited")
+    monkeypatch.setenv("GROQ_API_KEY_2", "gsk_second_working")
+    monkeypatch.delenv("GROQ_API_KEY_3", raising=False)
+    monkeypatch.delenv("GROQ_API_KEYS", raising=False)
+
+    called_keys: list[str | None] = []
+    expected_kit = _sample_kit()
+
+    def fake_get_llm(api_key_override=None):
+        called_keys.append(api_key_override)
+        mock_llm = MagicMock()
+
+        def fake_call(_prompt_value):
+            if api_key_override == "gsk_first_rate_limited":
+                raise RuntimeError("429 Rate limit reached")
+            return expected_kit
+
+        mock_llm.with_structured_output.return_value = RunnableLambda(fake_call)
+        return mock_llm
+
+    monkeypatch.setattr(graph_module, "get_llm", fake_get_llm)
+
+    result = asyncio.run(
+        graph_module.generate_kit(
+            {
+                "topic": "Cyberpunk synthwave drive",
+                "format_type": "music",
+                "tone": "cinematic",
+                "studio_name": "Neon Lab",
+                "format_rules": "rules",
+                "tone_guidance": "tone",
+            }
+        )
+    )
+
+    assert called_keys == ["gsk_first_rate_limited", "gsk_second_working"]
+    assert result["raw_kit"] == expected_kit

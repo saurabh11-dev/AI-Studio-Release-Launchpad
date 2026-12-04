@@ -45,11 +45,16 @@ LAUNCH_KIT_PROMPT = ChatPromptTemplate.from_messages(
                 "{tone_guidance}\n\n"
                 "STRICT OUTPUT REQUIREMENTS:\n"
                 "1. Provide exactly 3 titles, one for each angle: 'Curiosity', 'Aesthetic', and 'SEO'.\n"
-                "2. Keep each title concise (under 75 characters ideally).\n"
-                "3. Provide 5 to 8 clean hashtags starting with '#' (no spaces inside tags).\n"
-                "4. Thumbnail headline_text must be 2 to 4 punchy words.\n"
-                "5. Thumbnail image_prompt must be detailed and ready for an AI image generator.\n"
-                "6. Pinned comment should invite genuine viewer engagement."
+                "2. Keep each title concise (under 75 characters ideally). Vary Curiosity title "
+                "structures (avoid starting with 'What Happens When...'; use open loops, contrast, "
+                "or intriguing statements). Match emoji usage to the tone (minimal/none for cinematic or chill).\n"
+                "3. Format the description as plain text for YouTube (NO Markdown '**' bolding or '#' headers). "
+                "Use ONLY '{studio_name}' in credits—never invent other studio names—and use clean bracketed "
+                "placeholders like [Stream Link] or [BTS Link] instead of fake URLs.\n"
+                "4. Provide 5 to 8 clean hashtags starting with '#' (no spaces inside tags).\n"
+                "5. Thumbnail headline_text must be 2 to 4 punchy words.\n"
+                "6. Thumbnail image_prompt must be detailed and ready for an AI image generator.\n"
+                "7. Pinned comment should invite genuine viewer engagement."
             ),
         ),
         (
